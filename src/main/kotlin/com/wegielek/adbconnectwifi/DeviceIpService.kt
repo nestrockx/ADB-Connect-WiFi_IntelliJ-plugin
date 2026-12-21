@@ -18,6 +18,8 @@ class DeviceIpService : PersistentStateComponent<DeviceIpState> {
     override fun getState(): DeviceIpState = state
 
     override fun loadState(state: DeviceIpState) {
+        state.devices.forEach { it.deviceId = it.deviceId.replace(Regex("\\s+\\("), " (") }
+        state.devices = state.devices.associateBy { it.deviceId }.values.toMutableList()
         this.state = state
     }
 

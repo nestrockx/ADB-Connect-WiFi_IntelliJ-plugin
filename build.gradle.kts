@@ -1,11 +1,13 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
+
 plugins {
     id("java")
-    id("org.jetbrains.kotlin.jvm") version "2.1.0"
-    id("org.jetbrains.intellij.platform") version "2.5.0"
+    id("org.jetbrains.kotlin.jvm") version "2.3.0"
+    id("org.jetbrains.intellij.platform") version "2.20.1"
 }
 
 group = "com.wegielek"
-version = "1.0.6"
+version = "1.0.7"
 
 repositories {
     mavenCentral()
@@ -19,7 +21,7 @@ repositories {
 dependencies {
     intellijPlatform {
 //        create("IC", "2025.2.1")
-        androidStudio("2025.1.2.13")
+        androidStudio("2026.2.3.6")
         testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform)
 
         // Add necessary plugin dependencies for compilation here, example:
@@ -34,11 +36,14 @@ intellijPlatform {
         }
 
         changeNotes = """
-            1.0.6 Improved error handling and eliminated stability issues
-            1.0.5 Improve consistency between actions and UI
-            1.0.4 Fix restart required bun
-            1.0.3 Fix connection delay bug
-            1.0.2 Initial version
+            <ul>
+                <li><b>1.0.7</b> Minor improvements</li>
+                <li><b>1.0.6</b> Improved error handling and eliminated stability issues</li>
+                <li><b>1.0.5</b> Improve consistency between actions and UI</li>
+                <li><b>1.0.4</b> Fix restart required bug</li>
+                <li><b>1.0.3</b> Fix connection delay bug</li>
+                <li><b>1.0.2</b> Initial version</li>
+            </ul>
         """.trimIndent()
     }
     publishing {
@@ -55,12 +60,23 @@ tasks {
         targetCompatibility = "21"
     }
     patchPluginXml{
-        version = "1.0.6"
+        version = "1.0.7"
+    }
+}
+
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(21))
     }
 }
 
 kotlin {
+    jvmToolchain(21)
+
     compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+        jvmDefault.set(JvmDefaultMode.NO_COMPATIBILITY)
+        jvmTarget.set(
+            org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
+        )
     }
 }

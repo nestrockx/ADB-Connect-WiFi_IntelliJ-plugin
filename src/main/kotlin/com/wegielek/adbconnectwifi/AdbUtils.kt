@@ -1,5 +1,6 @@
 package com.wegielek.adbconnectwifi
 
+import com.intellij.openapi.util.SystemInfo
 import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
@@ -10,17 +11,18 @@ class AdbException(message: String) : Exception(message)
 object AdbUtils {
 
     private fun findAdb(): File? {
-        val homeDir = System.getProperty("user.home")
-        val possiblePaths = listOfNotNull(
-            System.getenv("ANDROID_SDK_ROOT")?.let { "$it/platform-tools/adb" },
-            System.getenv("ANDROID_HOME")?.let { "$it/platform-tools/adb" },
-            "$homeDir/Library/Android/sdk/platform-tools/adb",
-            "$homeDir/Android/Sdk/platform-tools/adb",
-            "/opt/android-sdk/platform-tools/adb",
-            "$homeDir\\AppData\\Local\\Android\\Sdk\\platform-tools\\adb.exe",
-            "C:\\Android\\Sdk\\platform-tools\\adb.exe"
+        val exe = if (SystemInfo.isWindows) "adb.exe" else "adb"
+        val home = System.getProperty("user.home")
+        val sdkDirs = listOfNotNull(
+            System.getenv("ANDROID_SDK_ROOT"),
+            System.getenv("ANDROID_HOME"),
+            "$home/Library/Android/sdk",
+            "$home/Android/Sdk",
+            "/opt/android-sdk",
+            "$home/AppData/Local/Android/Sdk",
+            "C:/Android/Sdk"
         )
-        return possiblePaths.map { File(it) }.firstOrNull { it.exists() }
+        return sdkDirs.map { File(it, "platform-tools/$exe") }.firstOrNull { it.isFile }
     }
 
     private fun getAdbPath(): String {
@@ -47,9 +49,8 @@ object AdbUtils {
             .map { it.split("\t")[0] }
     }
 
-    fun getDeviceModel(deviceId: String): String {
-        return runAdbCommand("-s", deviceId, "shell", "getprop", "ro.product.model")
-    }
+    fun getDeviceModel(deviceId: String): String =
+        runAdbCommand("-s", deviceId, "shell", "getprop", "ro.product.model").trim()
 
     fun enableTcpIp(deviceId: String, port: Int = 5555): String {
         return runAdbCommand("-s", deviceId, "tcpip", port.toString())
@@ -63,16 +64,20 @@ object AdbUtils {
     }
 
     fun connectOverWifi(ip: String): String {
-        return runAdbCommand("connect", ip, timeout = 2)
+        val output = runAdbCommand("connect", "$ip:5555", timeout = 2).trim()
+        val connected = output.lines().any {
+            it.startsWith("connected to") || it.startsWith("already connected to")
+        }
+        if (!connected) throw AdbException(output.ifBlank { "Could not connect to $ip" })
+        return output
     }
 
     fun disconnectOverWifi(ip: String): String {
         return runAdbCommand("disconnect", ip)
     }
 
-    fun isDeviceConnected(ip: String): Boolean {
-        val output = runAdbCommand("devices")
-        return output.lines()
-            .any { it.startsWith(ip) && it.endsWith("device") }
-    }
+    fun isDeviceConnected(ip: String): Boolean =
+        runAdbCommand("devices").lines().any {
+            it.trim().split(Regex("\\s+")) == listOf("$ip:5555", "device")
+        }
 }
